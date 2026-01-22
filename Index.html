@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<title>D’Amato Pizzeria</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --main: #e74c3c;
+  --bg: #0f0f0f;
+  --card: #1b1b1b;
+  --text: #f5f5f5;
+  --muted: #aaa;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Poppins", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+header {
+  padding: 20px;
+  text-align: center;
+  background: linear-gradient(135deg, #000, #1c1c1c);
+  border-bottom: 2px solid var(--main);
+}
+header h1 {
+  margin: 0;
+  font-size: 34px;
+  letter-spacing: 1px;
+}
+.lang-switch {
+  margin-top: 12px;
+}
+.lang-switch button {
+  background: var(--card);
+  border: 1px solid #333;
+  color: var(--text);
+  padding: 6px 14px;
+  margin: 3px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: .2s;
+}
+.lang-switch button.active {
+  background: var(--main);
+  border-color: var(--main);
+}
+.container {
+  max-width: 1100px;
+  margin: auto;
+  padding: 20px;
+}
+.search-box {
+  margin: 20px 0;
+}
+.search-box input {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 30px;
+  border: none;
+  outline: none;
+  background: var(--card);
+  color: var(--text);
+  font-size: 16px;
+}
+.category {
+  margin-top: 35px;
+}
+.category h2 {
+  font-size: 22px;
+  margin-bottom: 10px;
+  border-left: 5px solid var(--main);
+  padding-left: 10px;
+}
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 14px;
+  transition: .2s;
+  border: 1px solid #222;
+}
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--main);
+}
+.card img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.card h3 {
+  margin: 10px 0 4px;
+  font-size: 18px;
+}
+.card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.price {
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--main);
+}
+.allergens {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.order-btn {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 8px 14px;
+  background: var(--main);
+  color: white;
+  text-decoration: none;
+  border-radius: 20px;
+  font-size: 14px;
+}
+footer {
+  margin-top: 40px;
+  text-align: center;
+  padding: 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+footer img {
+  margin-top: 10px;
+  border-radius: 10px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍕 D’Amato Pizzeria</h1>
+  <div class="lang-switch">
+    <button onclick="setLang('it')" id="lang-it" class="active">🇮🇹 IT</button>
+    <button onclick="setLang('de')" id="lang-de">🇩🇪 DE</button>
+    <button onclick="setLang('en')" id="lang-en">🇬🇧 EN</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="search-box">
+    <input type="text" id="search" placeholder="Cerca nel menù...">
+  </div>
+
+  <div id="menu"></div>
+
+</div>
+
+<footer>
+  <p>📍 Via Roma 10 - ☎️ +39 0123 456789</p>
+  <p>📱 Scansiona il QR code per il menù</p>
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=TUO_SITO_WEB">
+</footer>
+
+<script>
+const sheetUrl = "INCOLLA_QUI_IL_LINK_CSV";
+let currentLang = "it";
+let menuData = [];
+
+function setLang(lang) {
+  currentLang = lang;
+  document.querySelectorAll(".lang-switch button").forEach(b => b.classList.remove("active"));
+  document.getElementById("lang-" + lang).classList.add("active");
+  renderMenu();
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split("\n");
+  const headers = lines.shift().split(",");
+  return lines.map(line => {
+    const values = line.split(",");
+    const obj = {};
+    headers.forEach((h, i) => obj[h.trim()] = values[i]?.trim());
+    return obj;
+  });
+}
+
+fetch(sheetUrl)
+  .then(r => r.text())
+  .then(csv => {
+    menuData = parseCSV(csv);
+    renderMenu();
+  });
+
+function renderMenu() {
+  const menuDiv = document.getElementById("menu");
+  const search = document.getElementById("search").value.toLowerCase();
+  menuDiv.innerHTML = "";
+
+  const categories = {};
+
+  menuData.forEach(item => {
+    const name = item["Nome_" + currentLang.toUpperCase()];
+    const desc = item["Descrizione_" + currentLang.toUpperCase()];
+    const cat = item["Categoria_" + currentLang.toUpperCase()];
+    const price = item["Prezzo"];
+    const photo = item["Foto"];
+    const allergens = item["Allergeni"];
+    const phone = item["WhatsApp"];
+
+    if (!name) return;
+    if (search && !name.toLowerCase().includes(search)) return;
+
+    if (!categories[cat]) categories[cat] = [];
+    categories[cat].push({ name, desc, price, photo, allergens, phone });
+  });
+
+  for (const cat in categories) {
+    const section = document.createElement("div");
+    section.className = "category";
+    section.innerHTML = `<h2>${cat}</h2><div class="menu-grid"></div>`;
+    const grid = section.querySelector(".menu-grid");
+
+    categories[cat].forEach(item => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        ${item.photo ? `<img src="${item.photo}">` : ""}
+        <h3>${item.name}</h3>
+        <p>${item.desc || ""}</p>
+        <div class="price">€ ${item.price}</div>
+        <div class="allergens">Allergeni: ${item.allergens || "-"}</div>
+        ${item.phone ? `<a class="order-btn" href="https://wa.me/${item.phone}?text=Vorrei ordinare: ${encodeURIComponent(item.name)}">Ordina su WhatsApp</a>` : ""}
+      `;
+      grid.appendChild(card);
+    });
+
+    menuDiv.appendChild(section);
+  }
+}
+
+document.getElementById("search").addEventListener("input", renderMenu);
+</script>
+
+</body>
+</html>
